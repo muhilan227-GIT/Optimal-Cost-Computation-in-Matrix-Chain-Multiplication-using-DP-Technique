@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Chain Multiplication | Dynamic Programming</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Inter, Arial, sans-serif;
+            background: #0b1220;
+            color: #e8eef8;
+        }
+
+        .container {
+            width: min(1100px, 92%);
+            margin: auto;
+            padding: 36px 0 60px;
+        }
+
+        header {
+            padding: 30px;
+            border: 1px solid #24324a;
+            border-radius: 18px;
+            background: #111b2d;
+            margin-bottom: 24px;
+        }
+
+        h1 { margin: 0 0 10px; font-size: 32px; }
+        h2 { margin-top: 0; }
+        .subtitle { color: #aebbd0; line-height: 1.6; }
+
+        .card {
+            background: #111b2d;
+            border: 1px solid #24324a;
+            border-radius: 18px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            color: #b9c5d8;
+            font-size: 14px;
+            margin-bottom: 7px;
+        }
+
+        input {
+            width: 150px;
+            padding: 11px 12px;
+            border: 1px solid #34445f;
+            border-radius: 9px;
+            background: #0b1220;
+            color: white;
+            outline: none;
+        }
+
+        button {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 17px;
+            background: #3b82f6;
+            color: white;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .matrix-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .matrix-input {
+            padding: 14px;
+            border: 1px solid #2a3a53;
+            border-radius: 12px;
+            background: #0d1728;
+        }
+
+        .result {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .metric {
+            padding: 18px;
+            background: #0d1728;
+            border: 1px solid #2a3a53;
+            border-radius: 12px;
+        }
+
+        .metric span {
+            display: block;
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .metric strong {
+            font-size: 20px;
+            word-break: break-word;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 16px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 500px;
+        }
+
+        th, td {
+            border: 1px solid #2a3a53;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #17243a;
+            color: #cbd5e1;
+        }
+
+        td { background: #0d1728; }
+
+        .error {
+            color: #fca5a5;
+            margin-top: 12px;
+        }
+
+        code {
+            background: #0a1020;
+            padding: 2px 6px;
+            border-radius: 5px;
+        }
+
+        footer {
+            color: #8190a8;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 25px; }
+            input { width: 130px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <header>
+        <h1>Optimal Cost Computation in Matrix Chain Multiplication</h1>
+        <p class="subtitle">
+            Interactive demonstration of the Matrix Chain Multiplication problem
+            using Dynamic Programming. Find the minimum number of scalar
+            multiplications and the optimal parenthesization.
+        </p>
+    </header>
+
+    <section class="card">
+        <h2>1. Configure Matrix Chain</h2>
+
+        <div class="controls">
+            <div>
+                <label for="count">Number of matrices</label>
+                <input id="count" type="number" min="1" max="12" value="4">
+            </div>
+            <button onclick="generateInputs()">Generate</button>
+            <button onclick="loadExample()">Load Example</button>
+        </div>
+
+        <div id="matrixInputs" class="matrix-row"></div>
+        <div id="error" class="error"></div>
+    </section>
+
+    <section class="card">
+        <h2>2. Compute Optimal Cost</h2>
+        <button onclick="solve()">Run Dynamic Programming</button>
+
+        <div id="result" class="result" style="display:none;">
+            <div class="metric">
+                <span>Minimum Scalar Multiplications</span>
+                <strong id="minimumCost"></strong>
+            </div>
+            <div class="metric">
+                <span>Optimal Parenthesization</span>
+                <strong id="parenthesization"></strong>
+            </div>
+            <div class="metric">
+                <span>Time Complexity</span>
+                <strong>O(n³)</strong>
+            </div>
+            <div class="metric">
+                <span>Space Complexity</span>
+                <strong>O(n²)</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>3. DP Cost Table</h2>
+        <div id="costTable" class="table-wrap">
+            Run the algorithm to generate the table.
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>4. Optimal Split Table</h2>
+        <div id="splitTable" class="table-wrap">
+            Run the algorithm to generate the table.
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>How the DP Works</h2>
+        <p>
+            For every matrix chain <code>Ai...Aj</code>, the algorithm tries every
+            possible split point <code>k</code> and chooses the split with the
+            smallest total cost.
+        </p>
+        <p>
+            A single matrix has cost <code>0</code>. Longer chains are solved
+            using solutions already stored for shorter chains.
+        </p>
+    </section>
+
+    <footer>
+        Matrix Chain Multiplication • Dynamic Programming • Academic Project
+    </footer>
+</div>
+
+<script>
+function generateInputs(values = null) {
+    const count = Number(document.getElementById("count").value);
+    const container = document.getElementById("matrixInputs");
+    const error = document.getElementById("error");
+
+    error.textContent = "";
+
+    if (!Number.isInteger(count) || count < 1 || count > 12) {
+        error.textContent = "Enter a number of matrices between 1 and 12.";
+        return;
+    }
+
+    container.innerHTML = "";
+
+    for (let i = 0; i < count; i++) {
+        const box = document.createElement("div");
+        box.className = "matrix-input";
+
+        const defaultRows = values ? values[i] : (i === 0 ? 10 : "");
+        const defaultCols = values ? values[i + 1] : "";
+
+        box.innerHTML = `
+            <strong>A${i + 1}</strong><br><br>
+            <input class="rows" type="number" min="1"
+                   placeholder="Rows" value="${defaultRows}">
+            ×
+            <input class="cols" type="number" min="1"
+                   placeholder="Columns" value="${defaultCols}">
+        `;
+
+        container.appendChild(box);
+    }
+}
+
+function loadExample() {
+    document.getElementById("count").value = 4;
+    generateInputs([10, 20, 30, 40, 30]);
+}
+
+function getDimensions() {
+    const boxes = document.querySelectorAll(".matrix-input");
+    const dimensions = [];
+
+    for (let i = 0; i < boxes.length; i++) {
+        const rows = Number(boxes[i].querySelector(".rows").value);
+        const cols = Number(boxes[i].querySelector(".cols").value);
+
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) ||
+            rows <= 0 || cols <= 0) {
+            throw new Error(`Enter valid positive dimensions for A${i + 1}.`);
+        }
+
+        if (i === 0) dimensions.push(rows);
+        else if (rows !== dimensions[dimensions.length - 1]) {
+            throw new Error(
+                `A${i + 1} must have ${dimensions[dimensions.length - 1]} rows.`
+            );
+        }
+
+        dimensions.push(cols);
+    }
+
+    return dimensions;
+}
+
+function matrixChainOrder(p) {
+    const n = p.length - 1;
+
+    const m = Array.from({length: n + 1},
+        () => Array(n + 1).fill(0));
+
+    const s = Array.from({length: n + 1},
+        () => Array(n + 1).fill(0));
+
+    for (let length = 2; length <= n; length++) {
+        for (let i = 1; i <= n - length + 1; i++) {
+            const j = i + length - 1;
+            m[i][j] = Infinity;
+
+            for (let k = i; k < j; k++) {
+                const cost =
+                    m[i][k] +
+                    m[k + 1][j] +
+                    p[i - 1] * p[k] * p[j];
+
+                if (cost < m[i][j]) {
+                    m[i][j] = cost;
+                    s[i][j] = k;
+                }
+            }
+        }
+    }
+
+    return {m, s, cost: m[1][n]};
+}
+
+function buildParenthesization(s, i, j) {
+    if (i === j) return `A${i}`;
+
+    const k = s[i][j];
+    return `(${buildParenthesization(s, i, k)} × ${buildParenthesization(s, k + 1, j)})`;
+}
+
+function renderTable(table, n, type) {
+    let html = "<table><thead><tr><th>i \\ j</th>";
+
+    for (let j = 1; j <= n; j++) {
+        html += `<th>${j}</th>`;
+    }
+
+    html += "</tr></thead><tbody>";
+
+    for (let i = 1; i <= n; i++) {
+        html += `<tr><th>${i}</th>`;
+
+        for (let j = 1; j <= n; j++) {
+            let value = table[i][j];
+
+            if (type === "cost" && value === Infinity) value = "∞";
+            if (value === undefined) value = "";
+
+            html += `<td>${value}</td>`;
+        }
+
+        html += "</tr>";
+    }
+
+    html += "</tbody></table>";
+    return html;
+}
+
+function solve() {
+    const error = document.getElementById("error");
+
+    try {
+        const dimensions = getDimensions();
+        const n = dimensions.length - 1;
+
+        const {m, s, cost} = matrixChainOrder(dimensions);
+        const order = buildParenthesization(s, 1, n);
+
+        document.getElementById("minimumCost").textContent =
+            cost.toLocaleString();
+
+        document.getElementById("parenthesization").textContent = order;
+
+        document.getElementById("costTable").innerHTML =
+            renderTable(m, n, "cost");
+
+        document.getElementById("splitTable").innerHTML =
+            renderTable(s, n, "split");
+
+        document.getElementById("result").style.display = "grid";
+        error.textContent = "";
+    } catch (e) {
+        error.textContent = e.message;
+    }
+}
+
+generateInputs();
+</script>
+</body>
+</html>
